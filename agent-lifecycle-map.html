@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Agent Lifecycle Map — Nuvocargo</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --nuvo-green: #1b473f;
+  --nuvo-green-light: #2d6f5b;
+  --bg: #0e1a17;
+  --surface: #142822;
+  --surface2: #1a3530;
+  --border: #254a40;
+  --text: #e8efe9;
+  --text2: #8bada0;
+  --accent: #3d9b7a;
+  --accent2: #5ec4a0;
+  --green: #22c55e;
+  --orange: #f59e0b;
+  --red: #ef4444;
+  --blue: #3b82f6;
+  --purple: #a855f7;
+  --cyan: #06b6d4;
+  --pm: #22c55e;
+  --eng: #3b82f6;
+  --ops: #f59e0b;
+  --design: #a855f7;
+  --data: #06b6d4;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'DM Sans', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== PHASE RAIL ===== */
+.phase-rail {
+  position: relative;
+  padding: 16px 48px 0;
+  background: linear-gradient(180deg, rgba(20,40,34,0.95) 0%, var(--bg) 100%);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.phase-rail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 12px;
+}
+
+.phase-rail-title {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--accent2);
+}
+
+.phase-rail-subtitle {
+  font-size: 12px;
+  color: var(--text2);
+}
+
+.phase-track {
+  display: flex;
+  gap: 3px;
+  height: 40px;
+  margin-bottom: 14px;
+}
+
+.phase-block {
+  flex: 1;
+  position: relative;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.phase-block::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: linear-gradient(135deg, rgba(94,196,160,0.08), rgba(61,155,122,0.04));
+}
+
+.phase-block:hover { border-color: var(--accent); transform: translateY(-1px); }
+.phase-block:hover::before { opacity: 1; }
+.phase-block.active { border-color: var(--accent2); background: var(--surface2); }
+.phase-block.active::before { opacity: 1; }
+
+.phase-block .p-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text2);
+  z-index: 1;
+  transition: color 0.3s;
+}
+.phase-block.active .p-num { color: var(--accent2); }
+.phase-block:hover .p-num { color: var(--text); }
+
+.phase-block .p-label {
+  display: none;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  z-index: 1;
+}
+
+@media (min-width: 1100px) {
+  .phase-block .p-label { display: block; }
+}
+
+/* ===== TAB NAV ===== */
+.tab-nav {
+  display: flex;
+  gap: 2px;
+  padding: 0 48px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.tab-nav::-webkit-scrollbar { height: 0; }
+
+.tab-btn {
+  padding: 12px 18px;
+  background: none;
+  border: none;
+  color: var(--text2);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  white-space: nowrap;
+  position: relative;
+  bottom: -1px;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--accent2); border-bottom-color: var(--accent2); font-weight: 600; }
+
+/* ===== MAIN CONTENT ===== */
+.content-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 32px 48px 80px;
+}
+.content-area::-webkit-scrollbar { width: 6px; }
+.content-area::-webkit-scrollbar-track { background: transparent; }
+.content-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+.tab-content { display: none; animation: fadeIn 0.4s ease; }
+.tab-content.active { display: block; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== PHASE HEADER ===== */
+.phase-header { margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
+.phase-header .phase-number {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px; font-weight: 600; color: var(--accent);
+  text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px;
+}
+.phase-header h2 { font-size: 32px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.2; margin-bottom: 6px; }
+.phase-header h2 span { color: var(--accent2); }
+.phase-header .phase-subtitle { font-size: 14px; color: var(--text2); }
+
+/* ===== ROLE INDICATORS ===== */
+.roles-bar { display: flex; gap: 12px; margin-top: 14px; }
+.role-tag { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--text2); }
+.role-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.role-dot.pm { background: var(--pm); box-shadow: 0 0 6px rgba(34,197,94,0.4); }
+.role-dot.eng { background: var(--eng); box-shadow: 0 0 6px rgba(59,130,246,0.4); }
+.role-dot.ops { background: var(--ops); box-shadow: 0 0 6px rgba(245,158,11,0.4); }
+.role-dot.design { background: var(--design); box-shadow: 0 0 6px rgba(168,85,247,0.4); }
+.role-dot.data { background: var(--data); box-shadow: 0 0 6px rgba(6,182,212,0.4); }
+
+/* ===== CONTENT SECTIONS ===== */
+.section-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 32px; }
+@media (max-width: 900px) { .section-grid { grid-template-columns: 1fr; } }
+
+.content-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 24px; position: relative; overflow: hidden;
+}
+.content-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--accent); opacity: 0.5; }
+.content-card h3 { font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--accent2); margin-bottom: 14px; }
+.content-card ul { list-style: none; padding: 0; }
+.content-card ul li { position: relative; padding: 6px 0 6px 18px; font-size: 14px; color: var(--text); line-height: 1.5; }
+.content-card ul li::before { content: ''; position: absolute; left: 0; top: 13px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: 0.6; }
+.content-card p { font-size: 14px; color: var(--text); line-height: 1.6; }
+
+.artifact-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.artifact-tag { padding: 4px 12px; border-radius: 100px; font-size: 12px; font-weight: 500; background: var(--surface2); border: 1px solid var(--border); color: var(--text2); }
+
+/* ===== FLOW DIAGRAMS (from training deck) ===== */
+.flow-row { display: flex; align-items: center; gap: 0; margin: 16px 0; flex-wrap: wrap; }
+.flow-node { padding: 14px 24px; border-radius: 10px; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.flow-arrow { width: 48px; height: 2px; background: var(--accent); flex-shrink: 0; position: relative; }
+.flow-arrow::after { content: ''; position: absolute; right: -1px; top: -5px; border: 6px solid transparent; border-left: 7px solid var(--accent); }
+.flow-arrow-down { width: 2px; height: 32px; background: var(--accent); position: relative; margin: 0 auto; }
+.flow-arrow-down::after { content: ''; position: absolute; bottom: -1px; left: -5px; border: 6px solid transparent; border-top: 7px solid var(--accent); }
+
+.node-nuvo { background: rgba(29,71,63,0.5); border: 1px solid var(--nuvo-green-light); color: var(--accent2); }
+.node-orchestrator { background: rgba(168,85,247,0.12); border: 1px solid rgba(168,85,247,0.3); color: #c084fc; }
+.node-scheduling { background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.3); color: #93c5fd; }
+.node-reply { background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.3); color: #86efac; }
+.node-email { background: rgba(236,72,153,0.1); border: 1px solid rgba(236,72,153,0.3); color: #f472b6; }
+.node-gmail { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; }
+.node-sheets { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); color: #fcd34d; }
+.node-db { background: rgba(6,182,212,0.1); border: 1px solid rgba(6,182,212,0.3); color: #67e8f9; }
+
+/* Classification cards (from training deck) */
+.class-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0; }
+.class-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; position: relative; overflow: hidden; }
+.class-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+.class-card.confirmed::before { background: var(--green); }
+.class-card.times::before { background: var(--orange); }
+.class-card.info::before { background: var(--blue); }
+.class-card.ignore::before { background: var(--text2); }
+.class-card h4 { font-size: 15px; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+.class-card .class-example { font-size: 13px; color: var(--text2); line-height: 1.4; font-style: italic; }
+.class-result { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 14px; font-weight: 600; }
+
+/* ===== PATTERN CALLOUT ===== */
+.pattern-callout {
+  background: rgba(61,155,122,0.06); border: 1px solid rgba(94,196,160,0.25);
+  border-left: 3px solid var(--accent2); border-radius: 0 10px 10px 0;
+  padding: 20px 24px; margin: 32px 0;
+}
+.pattern-callout .pattern-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--accent2); margin-bottom: 8px; }
+.pattern-callout .pattern-text { font-size: 16px; font-weight: 500; color: var(--text); line-height: 1.5; font-style: italic; }
+
+/* ===== METRIC CALLOUT ===== */
+.metrics-row { display: flex; gap: 16px; margin: 24px 0; flex-wrap: wrap; }
+.metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 22px; flex: 1; min-width: 140px; text-align: center; }
+.metric-card .metric-value { font-family: 'JetBrains Mono', monospace; font-size: 28px; font-weight: 600; color: var(--accent2); line-height: 1; }
+.metric-card .metric-label { font-size: 12px; color: var(--text2); margin-top: 6px; line-height: 1.3; }
+
+/* ===== COMPARISON TABLE ===== */
+.compare-table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px; }
+.compare-table th { text-align: left; padding: 10px 16px; font-weight: 600; color: var(--text2); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid var(--border); }
+.compare-table td { padding: 10px 16px; border-bottom: 1px solid rgba(37,74,64,0.4); color: var(--text); }
+.compare-table tr:last-child td { border-bottom: none; }
+.compare-table td:nth-child(2) { color: var(--text2); }
+.compare-table td:nth-child(3) { color: var(--accent2); }
+
+/* Decisions grid */
+.decisions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; }
+@media (max-width: 900px) { .decisions-grid { grid-template-columns: 1fr; } }
+.decision-compact { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; display: flex; align-items: baseline; gap: 10px; }
+.decision-compact .d-num { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; color: var(--accent); flex-shrink: 0; }
+.decision-compact .d-text { font-size: 13px; color: var(--text); line-height: 1.4; }
+
+/* Bug list */
+.bug-list { list-style: none; padding: 0; }
+.bug-list li { padding: 8px 0; border-bottom: 1px solid rgba(37,74,64,0.3); font-size: 13px; display: flex; align-items: baseline; gap: 10px; }
+.bug-list li:last-child { border-bottom: none; }
+.bug-id { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; color: var(--red); white-space: nowrap; }
+
+/* Roadmap */
+.roadmap-list { display: flex; flex-direction: column; gap: 12px; margin: 20px 0; }
+.roadmap-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; display: flex; gap: 16px; align-items: flex-start; }
+.roadmap-item .ri-letter { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 600; color: var(--accent2); background: var(--surface2); border: 1px solid var(--border); width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.roadmap-item .ri-content h4 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.roadmap-item .ri-content p { font-size: 13px; color: var(--text2); line-height: 1.4; }
+.roadmap-item .ri-status { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 100px; white-space: nowrap; flex-shrink: 0; margin-left: auto; }
+.status-done { background: rgba(34,197,94,0.15); color: var(--green); }
+.status-active { background: rgba(59,130,246,0.15); color: var(--blue); }
+.status-planned { background: rgba(139,173,160,0.15); color: var(--text2); }
+
+/* Waterfall */
+.waterfall { display: flex; flex-direction: column; gap: 2px; margin: 20px 0; }
+.waterfall-layer { display: flex; align-items: center; gap: 14px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.waterfall-layer .wl-num { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; color: var(--accent); width: 20px; }
+.waterfall-layer .wl-name { font-size: 14px; font-weight: 500; flex: 1; }
+.waterfall-layer .wl-result { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; }
+
+/* Full width card */
+.full-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 24px; }
+.full-card h3 { font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--accent2); margin-bottom: 14px; }
+
+/* Architecture diagram container */
+.arch-diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 28px; margin-bottom: 24px; }
+.arch-diagram h3 { font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--accent2); margin-bottom: 20px; }
+.arch-row { display: flex; align-items: center; justify-content: center; gap: 0; margin: 12px 0; flex-wrap: wrap; }
+.arch-column { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.arch-branch { display: flex; gap: 40px; margin-top: 8px; }
+.arch-label { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; text-align: center; }
+
+/* Status flow */
+.status-flow { display: flex; align-items: center; gap: 0; margin: 16px 0; flex-wrap: wrap; justify-content: center; }
+.status-node { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+.status-arrow { width: 32px; height: 2px; background: var(--border); flex-shrink: 0; position: relative; }
+.status-arrow::after { content: ''; position: absolute; right: -1px; top: -4px; border: 5px solid transparent; border-left: 6px solid var(--border); }
+
+/* Footer */
+.footer {
+  position: fixed; bottom: 0; left: 0; right: 0; padding: 14px 48px;
+  background: linear-gradient(transparent, var(--bg) 40%);
+  display: flex; justify-content: space-between; align-items: center;
+  pointer-events: none; z-index: 10;
+}
+.footer-brand { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 2px; color: var(--text2); opacity: 0.5; }
+.footer-keys { display: flex; gap: 4px; opacity: 0.3; }
+.footer-key { width: 28px; height: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--text2); }
+
+/* 3-col info grid */
+.info-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin: 20px 0; }
+@media (max-width: 900px) { .info-grid-3 { grid-template-columns: 1fr; } }
+.info-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; text-align: center; }
+.info-box .ib-icon { font-size: 24px; margin-bottom: 8px; }
+.info-box .ib-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.info-box .ib-detail { font-size: 12px; color: var(--text2); line-height: 1.4; }
+.info-box .ib-mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent2); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<!-- PHASE RAIL -->
+<div class="phase-rail">
+  <div class="phase-rail-header">
+    <div class="phase-rail-title">The Agent Lifecycle</div>
+    <div class="phase-rail-subtitle">Scheduling Agent &mdash; N8N to Production</div>
+  </div>
+  <div class="phase-track" id="phaseTrack">
+    <div class="phase-block active" data-tab="0"><span class="p-num">1</span><span class="p-label">Prototype</span></div>
+    <div class="phase-block" data-tab="1"><span class="p-num">2</span><span class="p-label">Design</span></div>
+    <div class="phase-block" data-tab="2"><span class="p-num">3</span><span class="p-label">Eng Sync</span></div>
+    <div class="phase-block" data-tab="3"><span class="p-num">4</span><span class="p-label">Testing</span></div>
+    <div class="phase-block" data-tab="4"><span class="p-num">5</span><span class="p-label">Training</span></div>
+    <div class="phase-block" data-tab="5"><span class="p-num">6</span><span class="p-label">Evals</span></div>
+    <div class="phase-block" data-tab="6"><span class="p-num">7</span><span class="p-label">Production</span></div>
+    <div class="phase-block" data-tab="7"><span class="p-num">8</span><span class="p-label">Expansion</span></div>
+  </div>
+</div>
+
+<!-- TAB NAV -->
+<div class="tab-nav" id="tabNav">
+  <button class="tab-btn active" data-tab="0">Rapid Prototype</button>
+  <button class="tab-btn" data-tab="1">Design Collaboration</button>
+  <button class="tab-btn" data-tab="2">Engineering Sync</button>
+  <button class="tab-btn" data-tab="3">E2E Testing</button>
+  <button class="tab-btn" data-tab="4">Training & Rollout</button>
+  <button class="tab-btn" data-tab="5">Evals with Tong</button>
+  <button class="tab-btn" data-tab="6">Production Conversion</button>
+  <button class="tab-btn" data-tab="7">Expanding Capabilities</button>
+</div>
+
+<!-- CONTENT AREA -->
+<div class="content-area" id="contentArea">
+
+  <!-- ===== TAB 1: RAPID PROTOTYPE ===== -->
+  <div class="tab-content active" data-tab="0">
+    <div class="phase-header">
+      <div class="phase-number">Phase 1</div>
+      <h2>Rapid <span>Prototype</span></h2>
+      <div class="phase-subtitle">N8N + Google Sheets &mdash; Validate the workflow before writing any code</div>
+      <div class="roles-bar">
+        <div class="role-tag"><span class="role-dot pm"></span>PM</div>
+        <div class="role-tag"><span class="role-dot ops"></span>Ops</div>
+      </div>
+    </div>
+
+    <div class="metrics-row">
+      <div class="metric-card"><div class="metric-value">4</div><div class="metric-label">N8N Workflows</div></div>
+      <div class="metric-card"><div class="metric-value">58</div><div class="metric-label">Total Nodes</div></div>
+      <div class="metric-card"><div class="metric-value">6</div><div class="metric-label">LLM Calls</div></div>
+      <div class="metric-card"><div class="metric-value">1</div><div class="metric-label">Google Sheet "DB"</div></div>
+    </div>
+
+    <!-- Architecture: OG Prototype -->
+    <div class="arch-diagram">
+      <h3>OG Prototype Architecture &mdash; Google Sheets + N8N</h3>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:16px;">No NuvoOS integration yet. Google Sheets was both the trigger and the database. Ops entered scheduling requests directly into a spreadsheet row.</p>
+      <div style="text-align:center;">
+
+        <div class="arch-label">Trigger Sources</div>
+        <div style="display:flex;justify-content:center;gap:40px;margin-bottom:8px;">
+          <div class="flow-node node-sheets" style="padding:10px 20px;font-size:13px;">Google Sheets<br><span style="font-size:11px;opacity:0.7;">Ops enters new row manually</span></div>
+          <div class="flow-node node-gmail" style="padding:10px 20px;font-size:13px;">Gmail Inbox<br><span style="font-size:11px;opacity:0.7;">Facility reply received</span></div>
+        </div>
+
+        <div style="display:flex;justify-content:center;gap:80px;">
+          <div class="flow-arrow-down"></div>
+          <div class="flow-arrow-down"></div>
+        </div>
+
+        <div class="arch-label" style="margin-top:8px;">Router</div>
+        <div style="display:flex;justify-content:center;margin-bottom:8px;">
+          <div class="flow-node node-orchestrator" style="padding:12px 28px;font-size:14px;">Head Orchestrator<br><span style="font-size:11px;opacity:0.7;">GPT-4o-mini &mdash; LLM decides which sub-agent to call</span></div>
+        </div>
+
+        <div style="display:flex;justify-content:center;gap:120px;">
+          <div class="flow-arrow-down"></div>
+          <div class="flow-arrow-down"></div>
+        </div>
+
+        <div class="arch-label" style="margin-top:8px;">Sub-Agents</div>
+        <div style="display:flex;justify-content:center;gap:40px;margin-bottom:8px;">
+          <div class="flow-node node-scheduling" style="padding:12px 20px;font-size:13px;">Scheduling Agent<br><span style="font-size:11px;opacity:0.7;">12 nodes &bull; 1 LLM call</span></div>
+          <div class="flow-node node-reply" style="padding:12px 20px;font-size:13px;">Reply Agent<br><span style="font-size:11px;opacity:0.7;">20 nodes &bull; 4 LLM calls</span></div>
+        </div>
+
+        <div style="display:flex;justify-content:center;gap:80px;">
+          <div class="flow-arrow-down"></div>
+          <div class="flow-arrow-down"></div>
+        </div>
+
+        <div class="arch-label" style="margin-top:8px;">State &amp; Output</div>
+        <div style="display:flex;justify-content:center;gap:24px;">
+          <div class="flow-node node-sheets" style="padding:10px 24px;font-size:13px;">Google Sheets<br><span style="font-size:11px;opacity:0.7;">Status, Thread IDs, Dates</span></div>
+          <div class="flow-node node-email" style="padding:10px 24px;font-size:13px;">Gmail<br><span style="font-size:11px;opacity:0.7;">scheduling@nuvocargo.com</span></div>
+        </div>
+
+        <div class="flow-arrow-down" style="margin:8px auto 0;"></div>
+        <div style="display:flex;justify-content:center;margin-top:8px;">
+          <div class="flow-node node-nuvo" style="padding:10px 20px;font-size:13px;">Merge Upload Workflow<br><span style="font-size:11px;opacity:0.7;">Polls Sheets &rarr; PATCHes NuvoOS (every 60s)</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Two Flows -->
+    <div class="full-card">
+      <h3>Two Core Flows</h3>
+      <div style="margin-bottom:20px;">
+        <div style="font-size:12px;font-weight:600;color:var(--accent2);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Outbound: Ops requests an appointment</div>
+        <div class="flow-row">
+          <div class="flow-node node-sheets">Google Sheets</div>
+          <div class="flow-arrow"></div>
+          <div class="flow-node node-orchestrator">Head Orchestrator</div>
+          <div class="flow-arrow"></div>
+          <div class="flow-node node-scheduling">Scheduling Agent</div>
+          <div class="flow-arrow"></div>
+          <div class="flow-node node-email">Email to Facility</div>
+        </div>
+        <p style="font-size:12px;color:var(--text2);margin-top:8px;">Ops rep creates a row in Google Sheets with shipment details, facility email, and requested date/time. N8N picks it up and the agent sends the email.</p>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:600;color:var(--accent2);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Inbound: Facility replies</div>
+        <div class="flow-row">
+          <div class="flow-node node-gmail">Facility Reply</div>
+          <div class="flow-arrow"></div>
+          <div class="flow-node node-orchestrator">Head Orchestrator</div>
+          <div class="flow-arrow"></div>
+          <div class="flow-node node-reply">Reply Agent</div>
+          <div class="flow-arrow"></div>
+          <div class="flow-node node-sheets">Updates Sheet</div>
+        </div>
+        <p style="font-size:12px;color:var(--text2);margin-top:8px;">Gmail receives a reply, Head Orchestrator detects it's inbound, routes to Reply Agent. Reply Agent classifies the email and updates Google Sheets with the result.</p>
+      </div>
+    </div>
+
+    <!-- Deep dive: Scheduling Agent -->
+    <div class="full-card">
+      <h3>How the Scheduling Agent Works</h3>
+      <p style="font-size:14px;color:var(--text);line-height:1.6;margin-bottom:16px;">The Scheduling Agent is the <strong>outbound</strong> arm. It reads the request from Google Sheets, drafts a professional scheduling email, and sends it via Gmail. One LLM call (GPT-4-Turbo) writes the email body.</p>
+      <div class="section-grid" style="margin-bottom:0;">
+        <div class="content-card" style="margin-bottom:0;">
+          <h3>What It Does</h3>
+          <ul>
+            <li>Reads shipment data from Google Sheets row (customer, facility, dates, reference numbers)</li>
+            <li>Validates required fields are present (facility email, dates, customer ref or PU/DL number)</li>
+            <li>GPT-4-Turbo drafts the email using shipment context</li>
+            <li>Sends via Gmail from scheduling@nuvocargo.com</li>
+            <li>Writes thread ID and message ID back to Google Sheets for reply tracking</li>
+            <li>Updates status: <code style="background:var(--surface2);padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:12px;">Needs Scheduling &rarr; In Progress</code></li>
+          </ul>
+        </div>
+        <div class="content-card" style="margin-bottom:0;">
+          <h3>Customer-Specific Rules</h3>
+          <ul>
+            <li><strong>Thursday Boot Company</strong> &mdash; Attaches BOL PDF to the email</li>
+            <li><strong>Aldi, Sonoco, TricorBraun, Rockwool</strong> &mdash; Custom CC email lists per customer</li>
+            <li><strong>Tresmontes</strong> &mdash; Special footer text appended to emails</li>
+            <li>All rules were hardcoded in N8N &mdash; one of the things that got cleaned up in production</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Deep dive: Reply Agent + Classification -->
+    <div class="full-card">
+      <h3>How the Reply Agent Works &mdash; Email Classification</h3>
+      <p style="font-size:14px;color:var(--text);line-height:1.6;margin-bottom:16px;">The Reply Agent is the <strong>inbound</strong> arm. When a facility replies, the agent reads the email and classifies it into one of 4 categories. Each classification triggers a different action. This is the core intelligence of the system.</p>
+
+      <div class="class-grid">
+        <div class="class-card confirmed">
+          <h4><span style="font-size:18px;">&#10003;</span> Confirmed</h4>
+          <div class="class-example">"Confirmed for Monday 9am, thank you"</div>
+          <div class="class-result" style="color:var(--green);">Agent auto-confirms &rarr; extracts date/time &rarr; writes to Google Sheets as "Confirmed" &rarr; Merge Upload pushes to NuvoOS</div>
+        </div>
+        <div class="class-card times">
+          <h4><span style="font-size:18px;">&#128336;</span> Times Suggested</h4>
+          <div class="class-example">"Monday doesn't work. We have availability Tuesday 2-4pm or Wednesday 8-10am"</div>
+          <div class="class-result" style="color:var(--orange);">Agent extracts proposed time slots &rarr; flags for ops rep review &rarr; "Needs Human Review"</div>
+        </div>
+        <div class="class-card info">
+          <h4><span style="font-size:18px;">&#128196;</span> Info Requested</h4>
+          <div class="class-example">"Please send the BOL and trailer number before we can schedule"</div>
+          <div class="class-result" style="color:var(--orange);">Agent can't resolve this &rarr; flags for ops rep &rarr; "Needs Human Review"</div>
+        </div>
+        <div class="class-card ignore">
+          <h4><span style="font-size:18px;">&#128683;</span> Ignore</h4>
+          <div class="class-example">"I am out of office until next week" / spam / auto-reply</div>
+          <div class="class-result" style="color:var(--text2);">No action taken &rarr; stays "In Progress" &rarr; agent waits for a real reply</div>
+        </div>
+      </div>
+
+      <p style="font-size:13px;color:var(--text2);margin-top:16px;line-height:1.5;"><strong style="color:var(--text);">Why 4 LLM calls in the Reply Agent?</strong> The N8N prototype used separate LLM calls for: (1) classify the email category, (2) extract appointment times, (3) format the time into a standard format, (4) generate a summary. In production, we collapsed these into 2 BAML functions &mdash; ClassifyEmail and ExtractAppointmentInfo &mdash; and replaced the other 2 with deterministic code.</p>
+    </div>
+
+    <!-- Status Flow in Google Sheets -->
+    <div class="full-card">
+      <h3>Status Flow in Google Sheets</h3>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px;">Every scheduling request tracked as a row. Status drives what happens next.</p>
+      <div class="status-flow">
+        <div class="status-node" style="background:rgba(139,173,160,0.15);color:var(--text2);">Needs Scheduling</div>
+        <div class="status-arrow"></div>
+        <div class="status-node" style="background:rgba(59,130,246,0.15);color:var(--blue);">In Progress</div>
+        <div class="status-arrow"></div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="status-node" style="background:rgba(34,197,94,0.25);color:var(--green);">Confirmed</div>
+          <div class="status-node" style="background:rgba(245,158,11,0.15);color:var(--orange);">Human Review</div>
+        </div>
+        <div class="status-arrow"></div>
+        <div class="status-node" style="background:rgba(94,196,160,0.15);color:var(--accent2);">Auto-Uploaded to NuvoOS</div>
+      </div>
+    </div>
+
+    <div class="section-grid">
+      <div class="content-card">
+        <h3>The 4 N8N Workflows</h3>
+        <ul>
+          <li><strong>Head Orchestrator</strong> &mdash; 26 nodes. GPT-4o-mini decides: is this a new request or a reply? Routes to the correct sub-agent.</li>
+          <li><strong>Scheduling Agent</strong> &mdash; 12 nodes. GPT-4-Turbo writes the outbound email. Sends via Gmail, tracks in Sheets.</li>
+          <li><strong>Reply Agent</strong> &mdash; 20 nodes. 4 LLM calls: classify, extract times, format, summarize. The heaviest workflow.</li>
+          <li><strong>Merge Upload</strong> &mdash; Polls Google Sheets every 60 seconds. When status = "Confirmed", PATCHes NuvoOS appointment API.</li>
+        </ul>
+      </div>
+      <div class="content-card">
+        <h3>What This Proved</h3>
+        <ul>
+          <li>The Head Orchestrator + sub-agent pattern works &mdash; clean separation of outbound vs inbound</li>
+          <li>Email classification into 4 categories covers ~95% of real facility replies</li>
+          <li>Google Sheets as state is fragile (no locking, no crash recovery) but fast to build</li>
+          <li>Customer-specific rules are real and unavoidable (BOL attachments, CC lists, footers)</li>
+          <li>The LLM router (GPT-4o-mini) in the Head Orchestrator was overkill &mdash; a simple if/else could do the same job</li>
+          <li>Tested with real emails on scheduling@nuvocargo.com against real facilities</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="pattern-callout">
+      <div class="pattern-label">Extracted Pattern</div>
+      <div class="pattern-text">"Prototype in the cheapest, fastest tool available. The goal is workflow validation, not production code. Google Sheets as a database is terrible &mdash; but it let us prove the entire flow worked before writing a single line of Python."</div>
+    </div>
+  </div>
+
+  <!-- ===== TAB 2: DESIGN COLLABORATION ===== -->
+  <div class="tab-content" data-tab="1">
+    <div class="phase-header">
+      <div class="phase-number">Phase 2</div>
+      <h2>Design <span>Collaboration</span></h2>
+      <div class="phase-subtitle">PRD + Figma &mdash; Moving from Google Sheets into NuvoOS</div>
+      <div class="roles-bar">
+        <div class="role-tag"><span class="role-dot pm"></span>PM</div>
+        <div class="role-tag"><span class="role-dot design"></span>Design</div>
+        <div class="role-tag"><span class="role-dot ops"></span>Ops</div>
+      </div>
+    </div>
+
+    <div class="full-card">
+      <h3>The Key Shift</h3>
+      <p style="font-size:14px;color:var(--text);line-height:1.6;">The prototype proved the agent works. Now the question is: <strong>how do ops reps trigger it from NuvoOS instead of Google Sheets?</strong> This phase designed the NuvoOS UI that would replace the spreadsheet as the trigger and give ops full control over scheduling.</p>
+    </div>
+
+    <div class="section-grid">
+      <div class="content-card">
+        <h3>Two Scheduling Modes</h3>
+        <ul>
+          <li><strong>Set</strong> &mdash; Manual. Ops enters the confirmed appointment directly. No agent involved. (For facilities that schedule by phone or portal.)</li>
+          <li><strong>Request</strong> &mdash; Triggers the agent. Ops enters desired date/time, agent emails the facility. (Email-schedulable facilities only.)</li>
+          <li>Mode applies to ALL stops on a shipment (no mixing Set/Request per stop)</li>
+          <li>Facility scheduling method drives field behavior: Email &rarr; enabled, Phone/Portal &rarr; grayed out</li>
+        </ul>
+      </div>
+      <div class="content-card">
+        <h3>Post-Creation Actions</h3>
+        <ul>
+          <li>No Appointment &rarr; Set Appointment, Request Appointment</li>
+          <li>Requested &rarr; Edit Request, Cancel</li>
+          <li>Confirmed &rarr; Edit, Reschedule (Request New), Cancel</li>
+          <li>Edit and Reschedule reply on the <strong>same email thread</strong> (facility sees the context)</li>
+          <li>Cross-border guard: Request mode disabled for MX facilities</li>
+          <li>Each action fires a webhook event that the agent listens to</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section-grid">
+      <div class="content-card">
+        <h3>Facility Profiles Drive Everything</h3>
+        <ul>
+          <li>Each facility has a <strong>scheduling method</strong>: Email, Phone, Portal, or Not Specified</li>
+          <li>Only Email-method facilities can use Request mode (agent can't call or log into a portal)</li>
+          <li>If a facility has no scheduling method set, the UI defaults to Set mode only</li>
+          <li>This means <strong>facility data quality directly limits automation</strong> &mdash; foreshadowing Phase 2A</li>
+        </ul>
+      </div>
+      <div class="content-card">
+        <h3>Key Artifacts</h3>
+        <div class="artifact-tags" style="margin-bottom:12px;">
+          <span class="artifact-tag">PRD with Interaction Specs</span>
+          <span class="artifact-tag">Figma Designs</span>
+          <span class="artifact-tag">Facility Profile Requirements</span>
+          <span class="artifact-tag">Event Definitions (Created, Updated, Cancelled)</span>
+        </div>
+        <p style="font-size:13px;color:var(--text2);line-height:1.5;margin-top:8px;">The PRD defined every possible state transition, which actions are available in each state, and exactly when the agent fires vs when ops acts manually.</p>
+      </div>
+    </div>
+
+    <div class="pattern-callout">
+      <div class="pattern-label">Extracted Pattern</div>
+      <div class="pattern-text">"Design from the ops workflow out. The UI should mirror what ops already does manually, then layer automation on top. The prototype tells you what the UI needs to support."</div>
+    </div>
+  </div>
+
+  <!-- ===== TAB 3: ENGINEERING SYNC ===== -->
+  <div class="tab-content" data-tab="2">
+    <div class="phase-header">
+      <div class="phase-number">Phase 3</div>
+      <h2>Engineering <span>Sync</span></h2>
+      <div class="phase-subtitle">Tickets + API Contracts &mdash; Build the NuvoOS integration that replaces Google Sheets</div>
+      <div class="roles-bar">
+        <div class="role-tag"><span class="role-dot pm"></span>PM</div>
+        <div class="role-tag"><span class="role-dot eng"></span>Eng</div>
+        <div class="role-tag"><span class="role-dot design"></span>Design</div>
+      </div>
+    </div>
+
+    <div class="full-card" style="margin-bottom:24px;">
+      <h3>Why This Phase Matters</h3>
+      <p style="font-size:14px;color:var(--text);line-height:1.6;">The prototype uses Google Sheets as the trigger &mdash; ops manually enters a row. That doesn't scale. This phase builds the NuvoOS webhook integration so that when an ops rep clicks "Request Appointment" in NuvoOS, the agent fires automatically. Same Head Orchestrator + sub-agent architecture, but now triggered by NuvoOS events instead of spreadsheet rows.</p>
+    </div>
+
+    <div class="section-grid">
+      <div class="content-card">
+        <h3>Two Core Tickets</h3>
+        <ul>
+          <li><strong>NUVO-2548</strong> &mdash; Revamp Shipment Creation Form. Add scheduling section with Set vs Request mode, facility profile integration</li>
+          <li><strong>NUVO-2957</strong> &mdash; Manage Appointments Post-Creation. Action menus, modals, reschedule flow, timezone handling</li>
+        </ul>
+      </div>
+      <div class="content-card">
+        <h3>API Contract</h3>
+        <ul>
+          <li>3 webhook events: Created, Updated, Cancelled</li>
+          <li>Agent only processes: <code style="background:var(--surface2);padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:12px;">status == "requested"</code> AND <code style="background:var(--surface2);padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:12px;">method == "email"</code></li>
+          <li>New ShipmentStop fields: appointment_status (enum), confirmation_number (string)</li>
+          <li>Payload: shipment_id, stop_id, starts_at, ends_at, previous_status, requested_by_email</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="pattern-callout">
+      <div class="pattern-label">Extracted Pattern</div>
+      <div class="pattern-text">"Write tickets that define the contract, not the implementation. Engineers should know exactly what the agent needs without dictating how to build it."</div>
+    </div>
+  </div>
+
+  <!-- ===== TAB 4: E2E TESTING ===== -->
+  <div class="tab-content" data-tab="3">
+    <div class="phase-header">
+      <div class="phase-number">Phase 4</div>
+      <h2>E2E <span>Testing</span></h2>
+      <div class="phase-subtitle">9 Scenarios, 5 Bug-Fix PRs &mdash; Bugs live at the seams</div>
+      <div class="roles-bar">
+        <div class="role-tag"><span class="role-dot pm"></span>PM</div>
+        <div class="role-tag"><span class="role-dot eng"></span>Eng</div>
+        <div class="role-tag"><span class="role-dot ops"></span>Ops</div>
+      </div>
+    </div>
+
+    <div class="metrics-row">
+      <div class="metric-card"><div class="metric-value">9</div><div class="metric-label">Test Scenarios</div></div>
+      <div class="metric-card"><div class="metric-value">7</div><div class="metric-label">Feature Areas</div></div>
+      <div class="metric-card"><div class="metric-value">5</div><div class="metric-label">Bug-Fix PRs</div></div>
+      <div class="metric-card"><div class="metric-value">4</div><div class="metric-label">Critical E2E Flows</div></div>
+    </div>
+
+    <div class="section-grid">
+      <div class="content-card">
+        <h3>9 Test Scenarios</h3>
+        <ul>
+          <li>Initial request (new email to facility)</li>
+          <li>Edit request (reply on same thread, updated time)</li>
+          <li>Reschedule (after confirmation, new request)</li>
+          <li>Confirmed reply ("Confirmed, thank you")</li>
+          <li>Times suggested ("Can we do 2pm instead?")</li>
+          <li>Info requested ("Please send the BOL")</li>
+          <li>Ignore (out-of-office, spam)</li>
+          <li>Reply on completed task (should not reprocess)</li>
+          <li>Reply on human-review task (should not reprocess)</li>
+        </ul>
+      </div>
+      <div class="content-card">
+        <h3>Bugs Found at the Seams</h3>
+        <ul class="bug-list">
+          <li><span class="bug-id">NUVO-3995</span> Overlapping appointment windows blocked on multi-stop</li>
+          <li><span class="bug-id">NUVO-4018</span> Multi-day end date lost after service unification</li>
+          <li><span class="bug-id">NUVO-4282</span> Reason codes required for non-time changes</li>
+          <li><span class="bug-id">NUVO-4348</span> No validation that reference number exists before email</li>
+          <li><span class="bug-id">NUVO-4361</span> Task summary newlines not preserved in UI</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="pattern-callout">
+      <div class="pattern-label">Extracted Pattern</div>
+      <div class="pattern-text">"Bugs live at the seams between systems. Enum mismatches, timezone conversions, missing validations &mdash; test where systems hand off to each other."</div>
+    </div>
+  </div>
+
+  <!-- ===== TAB 5: TRAINING & ROLLOUT ===== -->
+  <div class="tab-content" data-tab="4">
+    <div class="phase-header">
+      <div class="phase-number">Phase 5</div>
+      <h2>Training & <span>Rollout</span></h2>
+      <div class="phase-subtitle">Bilingual interactive HTML decks &mdash; Training is a product</div>
+      <div class="roles-bar">
+        <div class="role-tag"><span class="role-dot pm"></span>PM</div>
+        <div class="role-tag"><span class="role-dot ops"></span>Ops</div>
+      </div>
+    </div>
+
+    <div class="section-grid">
+      <div class="content-card">
+        <h3>What Happened</h3>
+        <ul>
+          <li>Built interactive HTML training decks (not static slides &mdash; dark-themed, keyboard-navigable)</li>
+          <li>Created bilingual versions: English and Spanish for MX ops team</li>
+          <li>Content: the two flows, trigger points in NuvoOS, facility requirements, Set vs Request, classification categories, NuvoOS task/activity views</li>
+          <li>Rolled out to Merge ops first, then Nuvocargo ops</li>
+          <li>Collected feedback on email templates and classification accuracy</li>
+        </ul>
+      </div>
+      <div class="content-card">
+        <h3>Decisions Made</h3>
+        <p>Interactive HTML over static slides &mdash; ops reps can reference them anytime, on any device. Bilingual from day one (not translated after the fact).</p>
+        <h3 style="margin-top:18px;">Key Artifacts</h3>
+        <div class="artifact-tags">
+          <span class="artifact-tag">Training Deck (EN)</span>
+          <span class="artifact-tag">Training Deck (ES)</span>
+          <span class="artifact-tag">Rollout Communications</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="pattern-callout">
+      <div class="pattern-label">Extracted Pattern</div>
+      <div class="pattern-text">"Training is a product, not a chore. Make it interactive, make it referenceable, make it bilingual from the start."</div>
+    </div>
+  </div>
+
+  <!-- ===== TAB 6: EVALS WITH TONG ===== -->
+  <div class="tab-content" data-tab="5">
+    <div class="phase-header">
+      <div class="phase-number">Phase 6</div>
+      <h2>Evals with <span>Tong</span></h2>
+      <div class="phase-subtitle">Waterfall evaluation framework &mdash; Measure each layer independently</div>
+      <div class="roles-bar">
+        <div class="role-tag"><span class="role-dot pm"></span>PM (Ben)</div>
+        <div class="role-tag"><span class="role-dot data"></span>Data (Tong)</div>
+        <div class="role-tag"><span class="role-dot ops"></span>Ops</div>
+      </div>
+    </div>
+
+    <!-- Waterfall -->
+    <div class="full-card">
+      <h3>Waterfall Evaluation Framework</h3>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:16px;">Evaluate in order of dependency. If step 1 fails, steps 2-3 don't matter. Each layer is measured independently.</p>
+      <div class="waterfall">
+        <div class="waterfall-layer">
+          <span class="wl-num">1</span>
+          <span class="wl-name"><strong>Tool Calling</strong> &mdash; Did the Head Orchestrator route to the correct sub-agent?</span>
+          <span class="wl-result" style="color:var(--green);">87% &rarr; 100%</span>
+        </div>
+        <div class="waterfall-layer">
+          <span class="wl-num">2</span>
+          <span class="wl-name"><strong>Classification</strong> &mdash; Did the Reply Agent classify correctly? (confirmed / suggested / info / ignore)</span>
+          <span class="wl-result" style="color:var(--accent2);">295 ground truth</span>
+        </div>
+        <div class="waterfall-layer">
+          <span class="wl-num">3</span>
+          <span class="wl-name"><strong>Time Selection</strong> &mdash; When times were suggested, did it pick the right one?</span>
+          <span class="wl-result" style="color:var(--accent2);">Interval overlap</span>
+        </div>
+        <div class="waterfall-layer">
+          <span class="wl-num">4</span>
+          <span class="wl-name"><strong>Error Rate</strong> &mdash; Did the flow complete without crashing?</span>
+          <span class="wl-result" style="color:var(--orange);">Slack alerts</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- What Tong Built -->
+    <div class="section-grid">
+      <div class="content-card">
+        <h3>What Tong Built</h3>
+        <ul>
+          <li><strong>N8N eval flow</strong> &mdash; Processes agent history data from Airtable, writes structured evals to Snowflake</li>
+          <li>Hierarchical logic: filters by trigger type, then by appointment status, then by expected vs actual tool used</li>
+          <li>Handles both historical data and newly appended records (incremental processing)</li>
+          <li>Filters: only non-empty threads, only records with detailed error_text logs</li>
+          <li><strong>Snowflake table schema</strong> for recording tool calling evaluations (true/false per execution)</li>
+        </ul>
+      </div>
+      <div class="content-card">
+        <h3>Classification Eval Strategy</h3>
+        <ul>
+          <li><strong>Different Model Voting</strong> &mdash; Run same prompt through multiple model families, compare outputs</li>
+          <li>Not clustering (Tong's usual approach) &mdash; email classification doesn't have enough data volume yet</li>
+          <li><strong>295 ground truth data points</strong> &mdash; Generated test data + correct labels, confirmed Jan 2026</li>
+          <li>Includes multi-classification edge cases (3-4 classifications in one email)</li>
+          <li>Future: switch to clustering when volume increases</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section-grid">
+      <div class="content-card">
+        <h3>Time Selection Methodology</h3>
+        <ul>
+          <li>Not binary "overlap vs no overlap" &mdash; need to measure <strong>degree of overlap</strong></li>
+          <li><strong>Perfect overlap (100%)</strong> &mdash; agent-proposed interval exactly matches human-selected</li>
+          <li><strong>Partial overlap</strong> &mdash; some intersection between agent and human time windows</li>
+          <li><strong>No overlap</strong> &mdash; complete miss</li>
+          <li>Complexity: time windows (not point-in-time), facility timezone handling, early vs late within range</li>
+        </ul>
+      </div>
+      <div class="content-card">
+        <h3>Data Pipeline &amp; Alerting</h3>
+        <ul>
+          <li><strong>Current:</strong> Airtable &rarr; Tong's N8N flow &rarr; Snowflake</li>
+          <li><strong>Future:</strong> Agent writes directly to Snowflake (bypass Airtable)</li>
+          <li><strong>Missing data:</strong> message timestamps per email (needed for chain evaluation)</li>
+          <li><strong>Short-term alerts:</strong> Aggregated metrics table, Slack alert if accuracy drops below 95%</li>
+          <li><strong>Long-term:</strong> Open telemetry tools being built by Nique and Mo</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Backtest Results -->
+    <div class="full-card">
+      <h3>Backtest Results (Date/Time Selection)</h3>
+      <div class="metrics-row" style="margin-top:0;">
+        <div class="metric-card"><div class="metric-value">1,880</div><div class="metric-label">Shipments Backtested</div></div>
+        <div class="metric-card"><div class="metric-value">24.8%</div><div class="metric-label">Exact Date Match</div></div>
+        <div class="metric-card"><div class="metric-value">50.5%</div><div class="metric-label">Within 1 Day</div></div>
+        <div class="metric-card"><div class="metric-value">0%</div><div class="metric-label">Had EST_PICKUP in NuvoOS</div></div>
+      </div>
+      <p style="font-size:13px;color:var(--text2);margin-top:12px;">Key finding: 0% of NuvoOS shipments had estimated pickup dates &mdash; the agent always defaulted to "earliest available." The backtest told us <strong style="color:var(--text);">where to improve</strong> (data quality), not that the agent was broken. Identified Airtable pickup/delivery CSVs (187 orders) as an estimated date source for re-evaluation.</p>
+    </div>
+
+    <div class="pattern-callout">
+      <div class="pattern-label">Extracted Pattern</div>
+      <div class="pattern-text">"Measure each layer independently. When the overall number looks bad, the waterfall tells you exactly which layer to fix."</div>
+    </div>
+  </div>
+
+  <!-- ===== TAB 7: PRODUCTION CONVERSION ===== -->
+  <div class="tab-content" data-tab="6">
+    <div class="phase-header">
+      <div class="phase-number">Phase 7</div>
+      <h2>Production <span>Conversion</span></h2>
+      <div class="phase-subtitle">N8N &rarr; Python/BAML &mdash; Clean-room implementation, not a port</div>
+      <div class="roles-bar">
+        <div class="role-tag"><span class="role-dot pm"></span>PM</div>
+        <div class="role-tag"><span class="role-dot eng"></span>Eng</div>
+      </div>
+    </div>
+
+    <div class="metrics-row">
+      <div class="metric-card"><div class="metric-value">~3,500</div><div class="metric-label">Lines of Code</div></div>
+      <div class="metric-card"><div class="metric-value">264</div><div class="metric-label">Automated Tests</div></div>
+      <div class="metric-card"><div class="metric-value">2</div><div class="metric-label">BAML Functions (from 6 LLM)</div></div>
+      <div class="metric-card"><div class="metric-value">11</div><div class="metric-label">Architecture Decisions</div></div>
+    </div>
+
+    <!-- Production Architecture -->
+    <div class="arch-diagram">
+      <h3>Production Architecture &mdash; Hexagonal Pattern</h3>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:16px;">Same Head Orchestrator + Sub-Agents pattern from the prototype, but now with NuvoOS webhooks (not Google Sheets), deterministic routing (not LLM), and PostgreSQL state (not spreadsheet rows).</p>
+      <div style="text-align:center;">
+
+        <div class="arch-label">Inbound (replaces Google Sheets trigger)</div>
+        <div style="display:flex;justify-content:center;gap:40px;margin-bottom:8px;">
+          <div class="flow-node node-nuvo" style="padding:10px 20px;font-size:13px;">NuvoOS Webhook<br><span style="font-size:11px;opacity:0.7;">HMAC-verified event</span></div>
+          <div class="flow-node node-gmail" style="padding:10px 20px;font-size:13px;">Gmail Poller<br><span style="font-size:11px;opacity:0.7;">OAuth2 thread matching</span></div>
+        </div>
+
+        <div style="display:flex;justify-content:center;gap:80px;">
+          <div class="flow-arrow-down"></div>
+          <div class="flow-arrow-down"></div>
+        </div>
+
+        <div class="arch-label" style="margin-top:8px;">Application Layer</div>
+        <div style="display:flex;justify-content:center;gap:24px;margin-bottom:8px;">
+          <div class="flow-node node-orchestrator" style="padding:10px 16px;font-size:12px;">Gateway<br><span style="font-size:10px;opacity:0.7;">Routes directly (no LLM)</span></div>
+          <div class="flow-node node-orchestrator" style="padding:10px 16px;font-size:12px;">State Machine<br><span style="font-size:10px;opacity:0.7;">PostgreSQL + row locking</span></div>
+          <div class="flow-node node-orchestrator" style="padding:10px 16px;font-size:12px;">Execution Manager<br><span style="font-size:10px;opacity:0.7;">Crash recovery</span></div>
+        </div>
+
+        <div class="flow-arrow-down" style="margin:0 auto;"></div>
+
+        <div class="arch-label" style="margin-top:8px;">Handler (Single ScheduleHandler)</div>
+        <div style="display:flex;justify-content:center;gap:16px;margin-bottom:8px;">
+          <div class="flow-node node-scheduling" style="padding:8px 14px;font-size:12px;">Activity 1<br><span style="font-size:10px;opacity:0.7;">Send email (immediate)</span></div>
+          <div class="flow-node node-scheduling" style="padding:8px 14px;font-size:12px;">Activity 2<br><span style="font-size:10px;opacity:0.7;">Follow-up (next biz day)</span></div>
+          <div class="flow-node node-scheduling" style="padding:8px 14px;font-size:12px;">Activity 3<br><span style="font-size:10px;opacity:0.7;">Escalate (8hr after #2)</span></div>
+        </div>
+
+        <div class="flow-arrow-down" style="margin:0 auto;"></div>
+
+        <div class="arch-label" style="margin-top:8px;">Reply Classification (BAML)</div>
+        <div style="display:flex;justify-content:center;gap:16px;margin-bottom:8px;">
+          <div class="flow-node node-reply" style="padding:8px 14px;font-size:12px;">ClassifyEmail</div>
+          <div class="flow-node node-reply" style="padding:8px 14px;font-size:12px;">ExtractAppointmentInfo</div>
+        </div>
+
+        <div class="flow-arrow-down" style="margin:0 auto;"></div>
+
+        <div class="arch-label" style="margin-top:8px;">Tools (Outbound)</div>
+        <div style="display:flex;justify-content:center;gap:16px;">
+          <div class="flow-node node-email" style="padding:8px 14px;font-size:12px;">Gmail Adapter</div>
+          <div class="flow-node node-nuvo" style="padding:8px 14px;font-size:12px;">NuvoOS Client</div>
+          <div class="flow-node node-db" style="padding:8px 14px;font-size:12px;">PostgreSQL</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reply Agent Classification -->
+    <div class="full-card">
+      <h3>Reply Agent &mdash; 4 Classification Paths</h3>
+      <div class="class-grid">
+        <div class="class-card confirmed">
+          <h4>Confirmed</h4>
+          <div class="class-example">"Confirmed, thank you"</div>
+          <div class="class-result" style="color:var(--green);">Auto-confirms &amp; uploads to NuvoOS &rarr; Completed</div>
+        </div>
+        <div class="class-card times">
+          <h4>Times Suggested</h4>
+          <div class="class-example">"Can we do 2pm instead?"</div>
+          <div class="class-result" style="color:var(--orange);">Extracts times via BAML &rarr; Human Review</div>
+        </div>
+        <div class="class-card info">
+          <h4>Info Requested</h4>
+          <div class="class-example">"Please send the BOL"</div>
+          <div class="class-result" style="color:var(--orange);">Flagged for ops &rarr; Human Review</div>
+        </div>
+        <div class="class-card ignore">
+          <h4>Ignore</h4>
+          <div class="class-example">"I am out of office"</div>
+          <div class="class-result" style="color:var(--text2);">No action &rarr; stays In Progress, waits for real reply</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Before/After -->
+    <div class="full-card">
+      <h3>Before &rarr; After</h3>
+      <table class="compare-table">
+        <thead><tr><th>Dimension</th><th>N8N Prototype</th><th>Python Service</th></tr></thead>
+        <tbody>
+          <tr><td>Architecture</td><td>4 workflows, 58 nodes</td><td>1 service, hexagonal architecture</td></tr>
+          <tr><td>Router</td><td>GPT-4o-mini (Head Orchestrator)</td><td>Deterministic gateway (if/else)</td></tr>
+          <tr><td>LLM Calls</td><td>6 (GPT-4-Turbo/mini)</td><td>2 BAML functions + deterministic fallbacks</td></tr>
+          <tr><td>State</td><td>Google Sheets</td><td>PostgreSQL with row-level locking</td></tr>
+          <tr><td>Event Model</td><td>Polling (1-min intervals)</td><td>Event-driven (webhooks + callbacks)</td></tr>
+          <tr><td>Crash Recovery</td><td>None</td><td>Outbox pattern + resume from current_activity</td></tr>
+          <tr><td>NuvoOS Upload</td><td>Separate polling workflow (60s delay)</td><td>Direct API call on confirm (immediate)</td></tr>
+          <tr><td>Tests</td><td>Manual</td><td>264 automated (224 unit + 40 integration)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 11 Decisions -->
+    <div class="full-card">
+      <h3>11 Key Architecture Decisions</h3>
+      <div class="decisions-grid">
+        <div class="decision-compact"><span class="d-num">D1</span><span class="d-text">One handler, not two &mdash; schedule + reply = same handler end-to-end</span></div>
+        <div class="decision-compact"><span class="d-num">D2</span><span class="d-text">Two BAML functions, not six &mdash; 4 replaced with deterministic Python</span></div>
+        <div class="decision-compact"><span class="d-num">D3</span><span class="d-text">Gmail first, Nylas later &mdash; port interface allows zero-change swap</span></div>
+        <div class="decision-compact"><span class="d-num">D4</span><span class="d-text">Config-driven customer rules &mdash; new customer = 1 line, no PR</span></div>
+        <div class="decision-compact"><span class="d-num">D5</span><span class="d-text">Thread-based callback routing only &mdash; email-only agent</span></div>
+        <div class="decision-compact"><span class="d-num">D6</span><span class="d-text">No separate orchestrator &mdash; gateway routes directly (deterministic)</span></div>
+        <div class="decision-compact"><span class="d-num">D7</span><span class="d-text">PostgreSQL replaces Google Sheets &mdash; transactions + crash recovery</span></div>
+        <div class="decision-compact"><span class="d-num">D8</span><span class="d-text">Direct API call replaces polling workflow &mdash; immediate, not 60s delay</span></div>
+        <div class="decision-compact"><span class="d-num">D9</span><span class="d-text">IGNORE returns to AWAITING_CALLBACK &mdash; unique to scheduling agent</span></div>
+        <div class="decision-compact"><span class="d-num">D10</span><span class="d-text">Pre-process email text before LLM &mdash; strip quotes deterministically</span></div>
+        <div class="decision-compact"><span class="d-num">D11</span><span class="d-text">Terminal state callbacks logged and discarded &mdash; no reprocessing</span></div>
+      </div>
+    </div>
+
+    <div class="pattern-callout">
+      <div class="pattern-label">Extracted Pattern</div>
+      <div class="pattern-text">"The prototype teaches you the workflow. The production build is a clean-room implementation informed by what you learned &mdash; not a port of the prototype code. If it can be hardcoded, don't make it agentic."</div>
+    </div>
+  </div>
+
+  <!-- ===== TAB 8: EXPANDING CAPABILITIES ===== -->
+  <div class="tab-content" data-tab="7">
+    <div class="phase-header">
+      <div class="phase-number">Phase 8</div>
+      <h2>Expanding <span>Capabilities</span></h2>
+      <div class="phase-subtitle">Phase 2 Roadmap (A&ndash;E) &mdash; What unblocks full automation?</div>
+      <div class="roles-bar">
+        <div class="role-tag"><span class="role-dot pm"></span>PM</div>
+        <div class="role-tag"><span class="role-dot eng"></span>Eng</div>
+        <div class="role-tag"><span class="role-dot ops"></span>Ops</div>
+        <div class="role-tag"><span class="role-dot data"></span>Data</div>
+      </div>
+    </div>
+
+    <div class="full-card">
+      <h3>Phase 2 Roadmap</h3>
+      <div class="roadmap-list">
+        <div class="roadmap-item">
+          <div class="ri-letter">A</div>
+          <div class="ri-content">
+            <h4>Facility Data Quality</h4>
+            <p>Scheduling method, email addresses, operating hours. Can't automate if 40% of facilities have no email on file.</p>
+          </div>
+          <span class="ri-status status-done">Research Done</span>
+        </div>
+        <div class="roadmap-item">
+          <div class="ri-letter">B</div>
+          <div class="ri-content">
+            <h4>Stop Ordering + Date/Time Selection</h4>
+            <p>Automatically determine scheduling order and select optimal appointment times based on transit, lead time, and facility hours.</p>
+          </div>
+          <span class="ri-status status-active">Active</span>
+        </div>
+        <div class="roadmap-item">
+          <div class="ri-letter">C</div>
+          <div class="ri-content">
+            <h4>Auto-Trigger</h4>
+            <p>Remove manual user initiation. Agent fires automatically when shipment is created with eligible stops.</p>
+          </div>
+          <span class="ri-status status-planned">Planned</span>
+        </div>
+        <div class="roadmap-item">
+          <div class="ri-letter">D</div>
+          <div class="ri-content">
+            <h4>Structured HITL in NuvoOS</h4>
+            <p>Multiple-choice UI for ops review instead of email forwarding. Reduce human effort from "figure it out" to "pick one."</p>
+          </div>
+          <span class="ri-status status-planned">Planned</span>
+        </div>
+        <div class="roadmap-item">
+          <div class="ri-letter">E</div>
+          <div class="ri-content">
+            <h4>Date/Time Selection V2</h4>
+            <p>Transit-aware, multi-stop dependency scheduling. Stop 2 can't be scheduled until Stop 1 is confirmed.</p>
+          </div>
+          <span class="ri-status status-planned">Planned</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-grid">
+      <div class="content-card">
+        <h3>Decisions Made</h3>
+        <p>Data quality (Phase A) before automation (Phase C). Each phase has clear data requirements and success criteria. Prioritized by what unblocks full automation earliest.</p>
+      </div>
+      <div class="content-card">
+        <h3>Key Artifacts</h3>
+        <div class="artifact-tags">
+          <span class="artifact-tag">Phase 2 Plan</span>
+          <span class="artifact-tag">Per-Phase Research Docs</span>
+          <span class="artifact-tag">Facility Data Audit</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="pattern-callout">
+      <div class="pattern-label">Extracted Pattern</div>
+      <div class="pattern-text">"Scope expansion by what unblocks automation, not what's most exciting. Data quality and process gaps before new features."</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <div class="footer-brand">Nuvocargo</div>
+  <div class="footer-keys">
+    <div class="footer-key">&larr;</div>
+    <div class="footer-key">&rarr;</div>
+  </div>
+</div>
+
+<script>
+const phases = document.querySelectorAll('.phase-block');
+const tabBtns = document.querySelectorAll('.tab-btn');
+const tabContents = document.querySelectorAll('.tab-content');
+let currentTab = 0;
+
+function switchTab(index) {
+  if (index < 0 || index >= tabContents.length) return;
+  currentTab = index;
+  phases.forEach((p, i) => p.classList.toggle('active', i === index));
+  tabBtns.forEach((b, i) => b.classList.toggle('active', i === index));
+  tabContents.forEach((c, i) => c.classList.toggle('active', i === index));
+  tabBtns[index].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  document.getElementById('contentArea').scrollTop = 0;
+}
+
+phases.forEach(p => p.addEventListener('click', () => switchTab(parseInt(p.dataset.tab))));
+tabBtns.forEach(b => b.addEventListener('click', () => switchTab(parseInt(b.dataset.tab))));
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight') { e.preventDefault(); switchTab(currentTab + 1); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); switchTab(currentTab - 1); }
+});
+</script>
+
+</body>
+</html>

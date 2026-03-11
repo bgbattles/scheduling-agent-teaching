@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scheduling Agent — Python Rebuild</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #0d1117;
+  color: #e6edf3;
+  min-height: 100vh;
+  padding: 48px 28px;
+}
+
+code, .mono { font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace; }
+
+.page { max-width: 960px; margin: 0 auto; }
+
+/* ─── HEADER ─── */
+.hdr { margin-bottom: 44px; }
+.hdr-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 20px;
+}
+.hdr-title h1 {
+  font-size: 30px;
+  font-weight: 800;
+  color: #f0f6fc;
+  line-height: 1.2;
+}
+.hdr-title .sub {
+  font-size: 14px;
+  color: #7d8590;
+  margin-top: 4px;
+}
+.metric-strip {
+  display: flex;
+  gap: 28px;
+  padding: 14px 20px;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.metric { text-align: center; }
+.metric .val {
+  font-size: 22px;
+  font-weight: 800;
+  color: #3fb950;
+  display: block;
+  font-family: 'SF Mono', monospace;
+}
+.metric .lbl { font-size: 10px; color: #7d8590; text-transform: uppercase; letter-spacing: 1px; }
+
+.badge-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-family: 'SF Mono', monospace;
+  letter-spacing: 0.3px;
+}
+.b-py    { background: #1f3228; color: #3fb950; border: 1px solid #238636; }
+.b-fa    { background: #1a1f2e; color: #58a6ff; border: 1px solid #1f6feb; }
+.b-pg    { background: #1a1f2e; color: #79c0ff; border: 1px solid #2d4f8a; }
+.b-bm    { background: #2a1f3d; color: #d2a8ff; border: 1px solid #6e40c9; }
+.b-cl    { background: #2a2210; color: #e3b341; border: 1px solid #9e6a03; }
+.b-dk    { background: #1a1f2e; color: #7d8590; border: 1px solid #30363d; }
+.b-sa    { background: #1a2535; color: #58a6ff; border: 1px solid #1f6feb; }
+.b-al    { background: #2a1f1f; color: #ff7b72; border: 1px solid #6e3027; }
+
+/* ─── SECTION LABEL ─── */
+.sec-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #7d8590;
+  margin-bottom: 12px;
+}
+
+/* ─── CARD BASE ─── */
+.card {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  padding: 24px;
+}
+
+/* ─── BEFORE / AFTER ─── */
+.ba-wrap {
+  display: grid;
+  grid-template-columns: 1fr 56px 1fr;
+  align-items: stretch;
+  margin-bottom: 28px;
+}
+.ba-card { border-radius: 12px; padding: 22px; }
+.ba-card.before { background: #161b22; border: 1px solid #30363d; border-radius: 12px 0 0 12px; }
+.ba-card.after  { background: #0d2119; border: 1px solid #238636; border-radius: 0 12px 12px 0; }
+.ba-head {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.before .ba-head { color: #7d8590; }
+.after  .ba-head { color: #3fb950; }
+.ba-sub { font-size: 15px; font-weight: 700; color: #f0f6fc; margin-bottom: 16px; }
+
+.ba-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 7px 0;
+  border-bottom: 1px solid #21262d;
+  font-size: 12.5px;
+}
+.ba-row:last-child { border-bottom: none; }
+.ba-row .key { color: #7d8590; }
+.ba-row .val { font-family: 'SF Mono', monospace; font-size: 12px; }
+.before .val { color: #e6edf3; }
+.after  .val { color: #3fb950; }
+.after  .val.dim { color: #e6edf3; }
+
+.ba-arrow-col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0d1117;
+  border-top: 1px solid #30363d;
+  border-bottom: 1px solid #30363d;
+}
+.ba-arrow-col svg { color: #6e40c9; }
+
+/* ─── ARCH DIAGRAM ─── */
+.arch-wrap {
+  margin-bottom: 28px;
+}
+.arch-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.arch-layer {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  border-bottom: 1px solid #21262d;
+}
+.arch-layer:last-child { border-bottom: none; }
+.layer-name {
+  padding: 14px 16px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  display: flex;
+  align-items: center;
+  border-right: 1px solid #21262d;
+}
+.layer-content {
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.chip {
+  font-size: 11.5px;
+  font-family: 'SF Mono', monospace;
+  padding: 4px 10px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.chip .dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.l-infra  .layer-name { color: #58a6ff; background: #0d1f38; }
+.l-tools  .layer-name { color: #d2a8ff; background: #1a0d38; }
+.l-app    .layer-name { color: #e3b341; background: #2a1d05; }
+.l-hand   .layer-name { color: #ffa657; background: #2a1700; }
+.l-domain .layer-name { color: #3fb950; background: #0d2119; }
+
+.l-infra  .chip { background: #0d1f38; color: #79c0ff; border: 1px solid #1f3d6e; }
+.l-tools  .chip { background: #1a0d38; color: #c9a8ff; border: 1px solid #4a1d8a; }
+.l-app    .chip { background: #2a1d05; color: #e3b341; border: 1px solid #6e4a00; }
+.l-hand   .chip { background: #2a1700; color: #ffa657; border: 1px solid #6e3000; }
+.l-domain .chip { background: #0d2119; color: #56d364; border: 1px solid #1a4a2a; }
+
+.arch-note {
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: #7d8590;
+  font-style: italic;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ─── BOTTOM GRID ─── */
+.bottom-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+/* ─── STATE MACHINE ─── */
+.states-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.state-chip {
+  font-size: 11px;
+  font-family: 'SF Mono', monospace;
+  padding: 4px 9px;
+  border-radius: 5px;
+  font-weight: 600;
+}
+.s-active  { background: #0d2119; color: #3fb950; border: 1px solid #238636; }
+.s-wait    { background: #1a1f2e; color: #58a6ff; border: 1px solid #1f6feb; }
+.s-done    { background: #1a0d38; color: #d2a8ff; border: 1px solid #6e40c9; }
+.s-fail    { background: #2a0d0d; color: #ff7b72; border: 1px solid #6e1a1a; }
+
+.transitions {
+  background: #0d1117;
+  border: 1px solid #21262d;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 11.5px;
+  font-family: 'SF Mono', monospace;
+}
+.t-row { color: #7d8590; padding: 2px 0; line-height: 1.6; }
+.t-row .from { color: #e3b341; }
+.t-row .arrow { color: #30363d; }
+.t-row .to   { color: #3fb950; }
+.t-row .note { color: #57606a; font-size: 10.5px; }
+.sm-note {
+  margin-top: 10px;
+  font-size: 11px;
+  color: #7d8590;
+  padding: 8px 10px;
+  background: #0d1117;
+  border: 1px solid #21262d;
+  border-radius: 6px;
+  font-family: 'SF Mono', monospace;
+}
+
+/* ─── BAML ─── */
+.baml-fn {
+  background: #0d1117;
+  border: 1px solid #4a1d8a;
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  font-family: 'SF Mono', monospace;
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+.baml-fn:last-child { margin-bottom: 0; }
+.kw   { color: #ff7b72; }
+.type { color: #79c0ff; }
+.str  { color: #a5d6ff; }
+.fn   { color: #d2a8ff; }
+.cmt  { color: #57606a; }
+.lit  { color: #e3b341; }
+.field { color: #ffa657; }
+
+/* ─── PORTS TABLE ─── */
+.ports-wrap {
+  margin-bottom: 28px;
+}
+.ports-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.port-card {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.port-head {
+  padding: 12px 14px;
+  border-bottom: 1px solid #21262d;
+}
+.port-head .iface {
+  font-size: 12px;
+  font-family: 'SF Mono', monospace;
+  color: #d2a8ff;
+  font-weight: 700;
+}
+.port-head .impl {
+  font-size: 11px;
+  color: #7d8590;
+  margin-top: 2px;
+}
+.port-methods {
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.port-method {
+  font-size: 11px;
+  font-family: 'SF Mono', monospace;
+  color: #e6edf3;
+  padding: 3px 0;
+  border-bottom: 1px solid #21262d;
+  line-height: 1.5;
+}
+.port-method:last-child { border-bottom: none; }
+.port-method .ret { color: #3fb950; }
+
+/* ─── CALLBACK PATHS ─── */
+.paths-wrap { margin-bottom: 28px; }
+.paths-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.path-card {
+  background: #161b22;
+  border-radius: 10px;
+  padding: 16px;
+  border-top: 3px solid;
+}
+.path-card.confirm { border-color: #3fb950; }
+.path-card.suggest { border-color: #e3b341; }
+.path-card.info    { border-color: #58a6ff; }
+.path-card.ignore  { border-color: #7d8590; }
+.path-card.confirm { border-left: 1px solid #238636; border-right: 1px solid #238636; border-bottom: 1px solid #238636; }
+.path-card.suggest { border-left: 1px solid #6e4a00; border-right: 1px solid #6e4a00; border-bottom: 1px solid #6e4a00; }
+.path-card.info    { border-left: 1px solid #1f6feb; border-right: 1px solid #1f6feb; border-bottom: 1px solid #1f6feb; }
+.path-card.ignore  { border-left: 1px solid #30363d; border-right: 1px solid #30363d; border-bottom: 1px solid #30363d; }
+
+.path-enum {
+  font-family: 'SF Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.confirm .path-enum { color: #3fb950; }
+.suggest .path-enum { color: #e3b341; }
+.info    .path-enum { color: #58a6ff; }
+.ignore  .path-enum { color: #7d8590; }
+
+.path-flow {
+  font-size: 11px;
+  color: #7d8590;
+  line-height: 1.7;
+  font-family: 'SF Mono', monospace;
+}
+.path-flow .step { color: #e6edf3; }
+.path-flow .arr  { color: #30363d; }
+
+/* ─── TESTS ─── */
+.tests-wrap { margin-bottom: 28px; }
+.tests-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.test-card {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 10px;
+  padding: 16px;
+}
+.test-type {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #7d8590;
+  margin-bottom: 4px;
+}
+.test-count {
+  font-size: 28px;
+  font-weight: 800;
+  font-family: 'SF Mono', monospace;
+  margin-bottom: 2px;
+}
+.unit  .test-count { color: #3fb950; }
+.integ .test-count { color: #58a6ff; }
+.total .test-count { color: #d2a8ff; }
+.test-desc { font-size: 11.5px; color: #7d8590; line-height: 1.5; }
+
+.test-files {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.test-file {
+  font-size: 10.5px;
+  font-family: 'SF Mono', monospace;
+  color: #57606a;
+  padding: 2px 0;
+}
+
+/* ─── FOOTER STRIP ─── */
+.footer-strip {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.fs-item {
+  padding: 14px 16px;
+  text-align: center;
+  border-right: 1px solid #21262d;
+}
+.fs-item:last-child { border-right: none; }
+.fs-val {
+  font-size: 20px;
+  font-weight: 800;
+  font-family: 'SF Mono', monospace;
+  color: #f0f6fc;
+  display: block;
+}
+.fs-lbl { font-size: 9.5px; color: #7d8590; text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+
+.footer-note { text-align: center; font-size: 11px; color: #57606a; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ── HEADER ── -->
+  <div class="hdr">
+    <div class="hdr-top">
+      <div class="hdr-title">
+        <h1>Scheduling Agent — Python Rebuild</h1>
+        <div class="sub">N8N + Google Sheets → Hexagonal Python Service · Same architecture as the tracking agent</div>
+      </div>
+      <div class="metric-strip">
+        <div class="metric"><span class="val">56</span><span class="lbl">Source Files</span></div>
+        <div class="metric"><span class="val">4,880</span><span class="lbl">Lines of Code</span></div>
+        <div class="metric"><span class="val">25</span><span class="lbl">Test Files</span></div>
+      </div>
+    </div>
+    <div class="badge-row">
+      <span class="badge b-py">Python 3.11</span>
+      <span class="badge b-fa">FastAPI</span>
+      <span class="badge b-pg">PostgreSQL + asyncpg</span>
+      <span class="badge b-sa">SQLAlchemy 2.0</span>
+      <span class="badge b-al">Alembic</span>
+      <span class="badge b-bm">BAML 0.213.0</span>
+      <span class="badge b-cl">Claude Haiku + Sonnet</span>
+      <span class="badge b-dk">Docker</span>
+      <span class="badge b-fa">httpx (async)</span>
+      <span class="badge b-dk">Gmail OAuth2</span>
+      <span class="badge b-dk">pytest-asyncio</span>
+    </div>
+  </div>
+
+  <!-- ── BEFORE / AFTER ── -->
+  <p class="sec-lbl">What changed</p>
+  <div class="ba-wrap">
+    <div class="ba-card before">
+      <div class="ba-head">Before</div>
+      <div class="ba-sub">N8N Workflows + Google Sheets</div>
+      <div class="ba-row"><span class="key">Workflows</span><span class="val">3 N8N workflows, 58 nodes</span></div>
+      <div class="ba-row"><span class="key">LLM calls</span><span class="val">6 — most doing routing/formatting</span></div>
+      <div class="ba-row"><span class="key">State store</span><span class="val">Google Sheets (polled every 60s)</span></div>
+      <div class="ba-row"><span class="key">NuvoOS sync</span><span class="val">Separate "Merge Upload" workflow</span></div>
+      <div class="ba-row"><span class="key">Type safety</span><span class="val">None — JSON blobs at every hop</span></div>
+      <div class="ba-row"><span class="key">Testing</span><span class="val">No automated tests</span></div>
+      <div class="ba-row"><span class="key">Concurrency</span><span class="val">None — race conditions possible</span></div>
+      <div class="ba-row"><span class="key">Observability</span><span class="val">Sheets rows — no activity timeline</span></div>
+    </div>
+
+    <div class="ba-arrow-col">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+      </svg>
+    </div>
+
+    <div class="ba-card after">
+      <div class="ba-head">After</div>
+      <div class="ba-sub">Python Service (Hexagonal Architecture)</div>
+      <div class="ba-row"><span class="key">Service</span><span class="val">1 Python service, 56 source files</span></div>
+      <div class="ba-row"><span class="key">LLM calls</span><span class="val dim">2 — BAML functions, type-safe output</span></div>
+      <div class="ba-row"><span class="key">State store</span><span class="val">PostgreSQL — event-driven, row-locked</span></div>
+      <div class="ba-row"><span class="key">NuvoOS sync</span><span class="val">Direct API call on confirmation</span></div>
+      <div class="ba-row"><span class="key">Type safety</span><span class="val">Pydantic models + BAML schemas</span></div>
+      <div class="ba-row"><span class="key">Testing</span><span class="val dim">25 test files (unit + integration)</span></div>
+      <div class="ba-row"><span class="key">Concurrency</span><span class="val">SELECT FOR UPDATE row-level locking</span></div>
+      <div class="ba-row"><span class="key">Observability</span><span class="val">Activity log + rolling AI summary in NuvoOS</span></div>
+    </div>
+  </div>
+
+  <!-- ── ARCHITECTURE LAYERS ── -->
+  <p class="sec-lbl" style="margin-top:28px;">Architecture — hexagonal (same pattern as tracking agent)</p>
+  <div class="arch-wrap">
+    <div class="arch-layers">
+      <div class="arch-layer l-infra">
+        <div class="layer-name">Infrastructure</div>
+        <div class="layer-content">
+          <span class="chip">FastAPI lifespan</span>
+          <span class="chip">SQLAlchemy async sessions</span>
+          <span class="chip">Alembic migrations</span>
+          <span class="chip">DI container</span>
+          <span class="chip">Sentry / observability</span>
+          <span class="chip">Settings (pydantic-settings)</span>
+        </div>
+      </div>
+      <div class="arch-layer l-tools">
+        <div class="layer-name">Adapters</div>
+        <div class="layer-content">
+          <span class="chip">GmailAdapter → EmailPort</span>
+          <span class="chip">BamlClient → LLMPort</span>
+          <span class="chip">NuvoOSClient → NuvoOSPort</span>
+          <span class="chip">BOLService</span>
+        </div>
+      </div>
+      <div class="arch-layer l-app">
+        <div class="layer-name">Application</div>
+        <div class="layer-content">
+          <span class="chip">ExecutionManager</span>
+          <span class="chip">StateMachine</span>
+          <span class="chip">EmailPoller</span>
+          <span class="chip">CallbackProcessor</span>
+          <span class="chip">NuvoOSReporter</span>
+          <span class="chip">Scheduler</span>
+        </div>
+      </div>
+      <div class="arch-layer l-hand">
+        <div class="layer-name">Handlers</div>
+        <div class="layer-content">
+          <span class="chip">BaseHandler (ABC)</span>
+          <span class="chip">ScheduleHandler</span>
+          <span class="chip">Activity waterfall (3 activities)</span>
+          <span class="chip">HandlerRegistry</span>
+          <span class="chip">HandlerDeps (DI)</span>
+        </div>
+      </div>
+      <div class="arch-layer l-domain">
+        <div class="layer-name">Domain</div>
+        <div class="layer-content">
+          <span class="chip">EmailComposer</span>
+          <span class="chip">ClassificationRouter</span>
+          <span class="chip">TimeSelector</span>
+          <span class="chip">TimeNormalizer</span>
+          <span class="chip">CustomerRules</span>
+          <span class="chip">EmailPreprocessor</span>
+          <span class="chip">EmailPort (ABC)</span>
+          <span class="chip">LLMPort (ABC)</span>
+          <span class="chip">NuvoOSPort (ABC)</span>
+        </div>
+      </div>
+    </div>
+    <div class="arch-note">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7d8590" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      Domain layer has zero outgoing imports — pure logic, testable in isolation
+    </div>
+  </div>
+
+  <!-- ── STATE MACHINE + BAML ── -->
+  <div class="bottom-grid">
+
+    <div class="card">
+      <p class="sec-lbl">State Machine — 10 states, row-level locked</p>
+      <div class="states-grid">
+        <span class="state-chip s-active">RECEIVED</span>
+        <span class="state-chip s-active">EXECUTING</span>
+        <span class="state-chip s-wait">AWAITING_CALLBACK</span>
+        <span class="state-chip s-wait">AWAITING_SCHEDULE</span>
+        <span class="state-chip s-active">PROCESSING</span>
+        <span class="state-chip s-done">COMPLETED</span>
+        <span class="state-chip s-done">ESCALATED</span>
+        <span class="state-chip s-fail">FAILED</span>
+        <span class="state-chip s-fail">TIMED_OUT</span>
+        <span class="state-chip s-fail">CANCELLED</span>
+      </div>
+      <div class="transitions">
+        <div class="t-row"><span class="from">RECEIVED</span> <span class="arrow">→</span> <span class="to">EXECUTING</span> <span class="note">  # webhook received</span></div>
+        <div class="t-row"><span class="from">EXECUTING</span> <span class="arrow">→</span> <span class="to">AWAITING_CALLBACK</span> <span class="note">  # email sent</span></div>
+        <div class="t-row"><span class="from">AWAITING_CALLBACK</span> <span class="arrow">→</span> <span class="to">PROCESSING</span> <span class="note">  # reply received</span></div>
+        <div class="t-row"><span class="from">PROCESSING</span> <span class="arrow">→</span> <span class="to">COMPLETED</span> <span class="note">  # confirmed</span></div>
+        <div class="t-row"><span class="from">PROCESSING</span> <span class="arrow">→</span> <span class="to">AWAITING_CALLBACK</span> <span class="note">  # ignore → stay</span></div>
+        <div class="t-row"><span class="from">PROCESSING</span> <span class="arrow">→</span> <span class="to">ESCALATED</span> <span class="note">  # human review</span></div>
+      </div>
+      <div class="sm-note">
+        # PostgreSQL SELECT FOR UPDATE — prevents double-processing<br>
+        # callbacks register: thread_id → execution_id mapping<br>
+        # IGNORE stays in AWAITING_CALLBACK (no transition)
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="sec-lbl">BAML — structured LLM output (no hallucinated fields)</p>
+      <div class="baml-fn">
+<span class="kw">enum</span> <span class="type">EmailCategory</span> &#123;<br>
+&nbsp;&nbsp;<span class="field">ApptConfirmed</span><br>
+&nbsp;&nbsp;<span class="field">TimesSuggested</span><br>
+&nbsp;&nbsp;<span class="field">InfoRequested</span><br>
+&nbsp;&nbsp;<span class="field">Ignore</span><br>
+&#125;<br><br>
+<span class="kw">function</span> <span class="fn">ClassifyEmail</span>(<span class="field">email_body</span>: <span class="type">string</span>)<br>
+&nbsp;&nbsp;-> <span class="type">ClassificationResult</span> &#123;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="field">classifications</span>: <span class="type">EmailCategory[]</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="field">reasoning</span>: <span class="type">string</span><br>
+&nbsp;&nbsp;&#125;<br>
+&nbsp;&nbsp;<span class="kw">client</span>: <span class="lit">ClaudeHaiku</span>
+      </div>
+      <div class="baml-fn">
+<span class="kw">function</span> <span class="fn">ExtractAppointmentInfo</span>(<br>
+&nbsp;&nbsp;<span class="field">email_body</span>: <span class="type">string</span>,<br>
+&nbsp;&nbsp;<span class="field">requested_date</span>: <span class="type">string</span>,<br>
+&nbsp;&nbsp;<span class="field">requested_time</span>: <span class="type">string</span><br>
+) -> <span class="type">AppointmentExtractionResult</span> &#123;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="field">proposedSlots</span>: <span class="type">ProposedSlot[]</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="field">detectedLanguage</span>: <span class="type">string</span><br>
+&#125;<br>
+&nbsp;&nbsp;<span class="kw">client</span>: <span class="lit">ClaudeSonnet</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── PORTS ── -->
+  <p class="sec-lbl">Ports &amp; Adapters — 3 abstract interfaces, 3 concrete implementations</p>
+  <div class="ports-wrap">
+    <div class="ports-grid">
+
+      <div class="port-card">
+        <div class="port-head">
+          <div class="iface">EmailPort (ABC)</div>
+          <div class="impl">impl → GmailAdapter (OAuth2, Gmail API v1)</div>
+        </div>
+        <div class="port-methods">
+          <div class="port-method">send_email(draft, attachment?) → <span class="ret">EmailResult</span></div>
+          <div class="port-method">list_messages(after_ts) → <span class="ret">list[IncomingEmail]</span></div>
+          <div class="port-method">get_message(message_id) → <span class="ret">IncomingEmail</span></div>
+        </div>
+      </div>
+
+      <div class="port-card">
+        <div class="port-head">
+          <div class="iface">LLMPort (ABC)</div>
+          <div class="impl">impl → BamlClient (BAML 0.213.0, async)</div>
+        </div>
+        <div class="port-methods">
+          <div class="port-method">classify_email(body) → <span class="ret">EmailClassification</span></div>
+          <div class="port-method">extract_appointment_info(<br>&nbsp;&nbsp;body, date, time) → <span class="ret">ExtractionResult</span></div>
+          <div class="port-method">generate_task_summary(events) → <span class="ret">str</span></div>
+        </div>
+      </div>
+
+      <div class="port-card">
+        <div class="port-head">
+          <div class="iface">NuvoOSPort (ABC)</div>
+          <div class="impl">impl → NuvoOSClient (httpx, bearer token)</div>
+        </div>
+        <div class="port-methods">
+          <div class="port-method">get_task(task_uuid) → <span class="ret">dict</span></div>
+          <div class="port-method">get_shipment(shipment_id) → <span class="ret">dict</span></div>
+          <div class="port-method">confirm_appointment(...) → <span class="ret">None</span></div>
+          <div class="port-method">log_activity(task_uuid, ...) → <span class="ret">None</span></div>
+          <div class="port-method">update_task_status(uuid, ...) → <span class="ret">None</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── CALLBACK PATHS ── -->
+  <p class="sec-lbl">4 callback paths — ScheduleHandler.handle_callback()</p>
+  <div class="paths-wrap">
+    <div class="paths-grid">
+      <div class="path-card confirm">
+        <div class="path-enum">ApptConfirmed</div>
+        <div class="path-flow">
+          <span class="step">ClassifyEmail</span> <span class="arr">→</span><br>
+          <span class="step">ExtractAppointmentInfo</span> <span class="arr">→</span><br>
+          <span class="step">select_best_time()</span> <span class="arr">→</span><br>
+          <span class="step">confirm_appointment()</span> <span class="arr">→</span><br>
+          <span class="step">log_activity()</span> <span class="arr">→</span><br>
+          <span class="step">COMPLETED</span>
+        </div>
+      </div>
+      <div class="path-card suggest">
+        <div class="path-enum">TimesSuggested</div>
+        <div class="path-flow">
+          <span class="step">ClassifyEmail</span> <span class="arr">→</span><br>
+          <span class="step">ExtractAppointmentInfo</span> <span class="arr">→</span><br>
+          <span class="step">select_best_time()</span> <span class="arr">→</span><br>
+          <span class="step">log_activity()</span> <span class="arr">→</span><br>
+          <span class="step">ESCALATED</span><br>
+          <span class="arr">(human picks time)</span>
+        </div>
+      </div>
+      <div class="path-card info">
+        <div class="path-enum">InfoRequested</div>
+        <div class="path-flow">
+          <span class="step">ClassifyEmail</span> <span class="arr">→</span><br>
+          <span class="step">log_activity()</span> <span class="arr">→</span><br>
+          <span class="step">ESCALATED</span><br>
+          <span class="arr">(ops rep responds)</span>
+        </div>
+      </div>
+      <div class="path-card ignore">
+        <div class="path-enum">Ignore</div>
+        <div class="path-flow">
+          <span class="step">ClassifyEmail</span> <span class="arr">→</span><br>
+          <span class="step">no-op</span><br>
+          <span class="arr">→ stay in</span><br>
+          <span class="step">AWAITING_CALLBACK</span><br>
+          <span class="arr">(no state change)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TESTS ── -->
+  <p class="sec-lbl">Test coverage</p>
+  <div class="tests-wrap">
+    <div class="tests-grid">
+      <div class="test-card unit">
+        <div class="test-type">Unit</div>
+        <div class="test-count">18</div>
+        <div class="test-desc">Every domain module, adapter, and handler tested in isolation with mocked ports</div>
+        <div class="test-files">
+          <div class="test-file">test_state_machine.py</div>
+          <div class="test-file">test_schedule_handler.py</div>
+          <div class="test-file">test_classification_router.py</div>
+          <div class="test-file">test_email_composer.py</div>
+          <div class="test-file">test_time_selector.py</div>
+          <div class="test-file">test_nuvoos_reporter.py</div>
+          <div class="test-file">+ 12 more</div>
+        </div>
+      </div>
+      <div class="test-card integ">
+        <div class="test-type">Integration</div>
+        <div class="test-count">3</div>
+        <div class="test-desc">Full lifecycle tests with real async SQLAlchemy sessions and mock adapters</div>
+        <div class="test-files">
+          <div class="test-file">test_outbound_flow.py</div>
+          <div class="test-file">test_callback_flow.py</div>
+          <div class="test-file">test_full_lifecycle.py</div>
+        </div>
+      </div>
+      <div class="test-card total">
+        <div class="test-type">Handler</div>
+        <div class="test-count">3+</div>
+        <div class="test-desc">Handler-specific: registry, callback dispatch, each of the 4 reply paths</div>
+        <div class="test-files">
+          <div class="test-file">test_handle_callback.py</div>
+          <div class="test-file">test_registry.py</div>
+          <div class="test-file">test_schedule_handler.py</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── FOOTER METRICS ── -->
+  <div class="footer-strip">
+    <div class="fs-item"><span class="fs-val">56</span><span class="fs-lbl">Source Files</span></div>
+    <div class="fs-item"><span class="fs-val">4,880</span><span class="fs-lbl">Lines of Code</span></div>
+    <div class="fs-item"><span class="fs-val">10</span><span class="fs-lbl">Exec States</span></div>
+    <div class="fs-item"><span class="fs-val">3</span><span class="fs-lbl">Port Interfaces</span></div>
+    <div class="fs-item"><span class="fs-val">2</span><span class="fs-lbl">BAML Functions</span></div>
+    <div class="fs-item"><span class="fs-val">25</span><span class="fs-lbl">Test Files</span></div>
+  </div>
+
+  <div class="footer-note">Built March 2026 · Python 3.11 · FastAPI · PostgreSQL · BAML · Claude Haiku + Sonnet</div>
+
+</div>
+</body>
+</html>
